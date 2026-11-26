@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { env } from './env.js';
 import { logger } from '../lib/logger.js';
 
 export async function connectDB(uri: string): Promise<void> {
@@ -15,6 +16,17 @@ export async function disconnectDB(): Promise<void> {
 
 export async function pingDB(): Promise<boolean> {
   try {
+    if (mongoose.connection.readyState === 0 && env.MONGODB_URI) {
+      await connectDB(env.MONGODB_URI);
+    } else if (mongoose.connection.readyState === 2) {
+      await new Promise<void>((resolve) => {
+        const timeout = setTimeout(resolve, 5000);
+        mongoose.connection.once('connected', () => {
+          clearTimeout(timeout);
+          resolve();
+        });
+      });
+    }
     if (mongoose.connection.readyState !== 1 || !mongoose.connection.db) return false;
     await mongoose.connection.db.admin().ping();
     return true;
