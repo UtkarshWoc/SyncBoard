@@ -2,7 +2,7 @@ import { exportToSvg, restoreElements } from '@excalidraw/excalidraw';
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
 import { LIMITS, type BoardVersionSummary, type Role } from '@syncboard/shared';
 import { useCallback, useEffect, useState } from 'react';
-import { Modal, Spinner } from '../../components/ui';
+import { ConfirmModal, Modal, Spinner } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { api, errorMessage } from '../../lib/api';
 import type { AppSocket } from '../../lib/socket';
@@ -25,6 +25,8 @@ export function VersionsDialog({ boardId, role, socket, excalidraw, onClose }: P
   const [label, setLabel] = useState('');
   const [saving, setSaving] = useState(false);
   const [preview, setPreview] = useState<{ version: BoardVersionSummary; svg: string } | null>(null);
+  const [confirmRestore, setConfirmRestore] = useState<BoardVersionSummary | null>(null);
+  const [restoring, setRestoring] = useState(false);
   const canEdit = role !== 'viewer';
 
   const load = useCallback(async () => {
@@ -79,15 +81,16 @@ export function VersionsDialog({ boardId, role, socket, excalidraw, onClose }: P
   };
 
   const restore = async (version: BoardVersionSummary) => {
-    if (!window.confirm('Restore this version for everyone? The current board is saved first, so you can undo this.'))
-      return;
+    setRestoring(true);
     try {
       await api.restoreVersion(boardId, version.id);
       toast('Version restored', 'success');
+      setConfirmRestore(null);
       setPreview(null);
       onClose();
     } catch (err) {
       toast(errorMessage(err), 'error');
+      setRestoring(false);
     }
   };
 
@@ -111,7 +114,7 @@ export function VersionsDialog({ boardId, role, socket, excalidraw, onClose }: P
               Back
             </button>
             {canEdit && (
-              <button className="btn btn-primary" onClick={() => void restore(preview.version)}>
+              <button className="btn btn-primary" onClick={() => setConfirmRestore(preview.version)}>
                 Restore this version
               </button>
             )}
@@ -121,6 +124,16 @@ export function VersionsDialog({ boardId, role, socket, excalidraw, onClose }: P
         <div className="version-preview">
           <img src={preview.svg} alt="Preview of this version" />
         </div>
+        {confirmRestore && (
+          <ConfirmModal
+            title="Restore version"
+            message="Restore this version for everyone? The current board is saved automatically first so you can always revert."
+            confirmLabel="Restore version"
+            busy={restoring}
+            onConfirm={() => void restore(confirmRestore)}
+            onClose={() => !restoring && setConfirmRestore(null)}
+          />
+        )}
       </Modal>
     );
   }

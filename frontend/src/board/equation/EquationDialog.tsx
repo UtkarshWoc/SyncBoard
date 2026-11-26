@@ -159,7 +159,10 @@ export function EquationDialog({ api, onClose }: { api: ExcalidrawImperativeAPI;
           {preview && <img src={preview.dataURL} alt="Equation preview" />}
           {error && <span className="error">{error}</span>}
         </div>
-        <p className="hint">Tip: Ctrl/⌘ + Enter inserts. The equation is added as an image you can move and resize.</p>
+        <p className="hint">
+          Tip: <kbd className="kbd">Ctrl</kbd> + <kbd className="kbd">Enter</kbd> inserts. The equation is added as a
+          resolution-independent vector you can move and resize.
+        </p>
       </div>
     </Modal>
   );

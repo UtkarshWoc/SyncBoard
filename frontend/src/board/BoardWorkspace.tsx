@@ -195,44 +195,59 @@ export function BoardWorkspace({
 
   const renderTopRightUI = () => (
     <div className="board-toolbar">
-      <button
-        className={`tb-btn ${commenting ? 'active' : ''}`}
-        onClick={() => setCommenting((c) => !c)}
-        title={commenting ? 'Click on the board to place a comment (Esc to cancel)' : 'Add a comment'}
-        aria-pressed={commenting}
-      >
-        <HiOutlineChatBubbleOvalLeftEllipsis />
-        {openComments > 0 && <span className="tb-badge">{openComments}</span>}
-      </button>
-      <button className={`tb-btn ${chatOpen ? 'active' : ''}`} onClick={() => setChatOpen((o) => !o)} title="Chat">
-        <HiOutlineChatBubbleLeftRight />
-        {unread > 0 && <span className="tb-badge">{unread}</span>}
-      </button>
-      {!call.inCall && (
+      <div className="tb-group">
         <button
-          className="tb-btn"
-          onClick={() => void call.join(false)}
-          disabled={call.joining}
-          title={inCallCount ? `Join the call (${inCallCount} in call)` : 'Start a voice/video call'}
+          className={`tb-btn ${commenting ? 'active' : ''}`}
+          onClick={() => setCommenting((c) => !c)}
+          title={commenting ? 'Click on the board to place a comment (Esc to cancel)' : 'Add a comment'}
+          aria-pressed={commenting}
         >
-          <HiOutlinePhone />
-          {inCallCount > 0 && <span className="tb-badge live">{inCallCount}</span>}
+          <HiOutlineChatBubbleOvalLeftEllipsis />
+          {openComments > 0 && <span className="tb-badge tabular">{openComments}</span>}
         </button>
-      )}
-      <button className="tb-btn primary" onClick={() => setDialog('share')} title="Share">
-        <HiOutlineShare />
-        <span className="hide-sm">Share</span>
-      </button>
-      <button
-        className="tb-btn danger-hover"
-        onClick={() => setDialog('exit')}
-        title={role === 'owner' ? 'End meeting or leave' : 'Exit room'}
-        aria-label={role === 'owner' ? 'End meeting or leave' : 'Exit room'}
-        id="exit-room-btn"
-      >
-        <HiOutlineArrowRightOnRectangle />
-        <span className="hide-sm">{role === 'owner' ? 'End meeting' : 'Exit'}</span>
-      </button>
+        <button className={`tb-btn ${chatOpen ? 'active' : ''}`} onClick={() => setChatOpen((o) => !o)} title="Chat">
+          <HiOutlineChatBubbleLeftRight />
+          {unread > 0 && <span className="tb-badge tabular">{unread}</span>}
+        </button>
+        {!call.inCall && (
+          <button
+            className="tb-btn"
+            onClick={() => void call.join(false)}
+            disabled={call.joining}
+            title={inCallCount ? `Join the call (${inCallCount} in call)` : 'Start a voice/video call'}
+          >
+            <HiOutlinePhone />
+            {inCallCount > 0 && <span className="tb-badge live tabular">{inCallCount}</span>}
+          </button>
+        )}
+      </div>
+      <span className="tb-sep" aria-hidden="true" />
+      <div className="tb-group">
+        {session.participants.length > 1 && (
+          <span
+            className="tb-presence tabular"
+            title={`${session.participants.length} people on this board`}
+            aria-label={`${session.participants.length} active participants`}
+          >
+            <span className="status-dot online" />
+            {session.participants.length}
+          </span>
+        )}
+        <button className="tb-btn primary" onClick={() => setDialog('share')} title="Share">
+          <HiOutlineShare />
+          <span className="hide-sm">Share</span>
+        </button>
+        <button
+          className="tb-btn danger-hover"
+          onClick={() => setDialog('exit')}
+          title={role === 'owner' ? 'End meeting or leave' : 'Exit room'}
+          aria-label={role === 'owner' ? 'End meeting or leave' : 'Exit room'}
+          id="exit-room-btn"
+        >
+          <HiOutlineArrowRightOnRectangle />
+          <span className="hide-sm">{role === 'owner' ? 'End meeting' : 'Exit'}</span>
+        </button>
+      </div>
     </div>
   );
 
@@ -400,7 +415,7 @@ export function BoardWorkspace({
               <input type="checkbox" checked={showResolved} onChange={(e) => setShowResolved(e.target.checked)} /> show
               resolved
             </label>{' '}
-            ·{' '}
+            · <kbd className="kbd">Esc</kbd>{' '}
             <button className="link-btn" onClick={() => setCommenting(false)}>
               Cancel
             </button>
@@ -449,12 +464,12 @@ export function BoardWorkspace({
       {dialog === 'exit' && (
         <Modal title={role === 'owner' ? 'End meeting or exit' : 'Exit room'} onClose={() => setDialog(null)}>
           {role === 'owner' ? (
-            <div className="stack gap-md" style={{ padding: '4px 0' }}>
+            <div className="exit-modal-stack">
               <p className="muted">
                 You are the host of <strong>{board.name}</strong>. Choose whether to end the session for all
                 participants or just exit yourself.
               </p>
-              <div className="stack gap">
+              <div className="exit-option-card">
                 <button
                   className="btn btn-danger btn-block"
                   onClick={() => void onEndMeeting()}
@@ -467,8 +482,8 @@ export function BoardWorkspace({
                   Disconnects all participants, ends any active call, and returns everyone to their dashboard.
                 </p>
               </div>
-              <div style={{ height: '1px', background: 'var(--border)', margin: '4px 0' }} />
-              <div className="stack gap">
+              <div className="divider" />
+              <div className="exit-option-card">
                 <button className="btn btn-ghost btn-block" onClick={onLeaveRoom} id="confirm-leave-room-btn">
                   <HiOutlineArrowRightOnRectangle /> Just leave room
                 </button>
@@ -476,12 +491,12 @@ export function BoardWorkspace({
               </div>
             </div>
           ) : (
-            <div className="stack gap-md" style={{ padding: '4px 0' }}>
+            <div className="exit-modal-stack">
               <p className="muted">
                 Are you sure you want to exit <strong>{board.name}</strong>? Any active call will be disconnected and
                 you'll return to your dashboard.
               </p>
-              <div className="row gap justify-end" style={{ marginTop: '1rem' }}>
+              <div className="row gap end" style={{ marginTop: '0.5rem' }}>
                 <button className="btn btn-ghost" onClick={() => setDialog(null)}>
                   Stay
                 </button>

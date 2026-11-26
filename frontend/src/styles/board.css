@@ -30,7 +30,32 @@
 .board-toolbar {
   display: flex;
   align-items: center;
+  gap: 8px;
+}
+.tb-group {
+  display: flex;
+  align-items: center;
   gap: 6px;
+}
+.tb-sep {
+  width: 1px;
+  height: 22px;
+  background: var(--border-hover);
+}
+.tb-presence {
+  height: 36px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-glass);
+  backdrop-filter: blur(var(--blur));
+  -webkit-backdrop-filter: blur(var(--blur));
+  color: var(--txt-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
 }
 .tb-btn {
   position: relative;
@@ -43,7 +68,7 @@
   gap: 6px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
-  background: var(--bg-surface);
+  background: var(--bg-glass);
   backdrop-filter: blur(var(--blur));
   -webkit-backdrop-filter: blur(var(--blur));
   color: var(--txt-primary);
@@ -105,9 +130,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 12px;
+  padding: 5px 12px;
   border-radius: var(--radius-sm);
-  background: var(--bg-surface);
+  background: var(--bg-glass);
   backdrop-filter: blur(var(--blur));
   -webkit-backdrop-filter: blur(var(--blur));
   border: 1px solid var(--border);
@@ -153,7 +178,7 @@
   font-weight: 600;
 }
 .comment-mode-banner {
-  background: var(--bg-surface);
+  background: var(--bg-glass);
   backdrop-filter: blur(var(--blur));
   -webkit-backdrop-filter: blur(var(--blur));
   border: 1px solid var(--accent);
@@ -212,7 +237,7 @@
   flex-direction: column;
   gap: 10px;
   padding: 12px;
-  background: var(--bg-surface);
+  background: var(--bg-glass);
   backdrop-filter: blur(var(--blur));
   -webkit-backdrop-filter: blur(var(--blur));
   border: 1px solid var(--border-hover);
@@ -250,7 +275,7 @@
   z-index: 8;
   display: flex;
   flex-direction: column;
-  background: var(--bg-surface);
+  background: var(--bg-glass);
   backdrop-filter: blur(var(--blur));
   -webkit-backdrop-filter: blur(var(--blur));
   border: 1px solid var(--border);
@@ -409,17 +434,43 @@
   left: 16px;
   bottom: 70px;
   z-index: 7;
-  padding: 8px;
+  padding: 10px;
   display: flex;
   flex-direction: column;
   gap: 8px;
   max-width: min(560px, calc(100vw - 32px));
   animation: slideUp 0.25s ease;
 }
+.call-dock.minimized {
+  min-width: 210px;
+}
+.call-dock-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 2px;
+}
+.call-dock-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--txt-secondary);
+}
 .video-grid {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   overflow-x: auto;
+}
+.video-grid.hidden-grid {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 .video-tile {
   position: relative;
@@ -501,6 +552,18 @@
 }
 .call-btn:disabled {
   opacity: 0.4;
+}
+
+/* ── Exit / End meeting modal ────────────────────── */
+.exit-modal-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.exit-option-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 /* ── Dialog content ──────────────────────────────── */
@@ -627,6 +690,9 @@
 }
 
 @media (max-width: 640px) {
+  .tb-sep {
+    display: none;
+  }
   .side-panel {
     left: 8px;
     right: 8px;

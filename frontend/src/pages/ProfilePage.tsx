@@ -9,7 +9,7 @@ import {
   HiOutlineShieldExclamation,
 } from 'react-icons/hi2';
 import { AppHeader } from '../components/AppHeader';
-import { Avatar, Field } from '../components/ui';
+import { Avatar, Field, Modal } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
@@ -24,6 +24,9 @@ export default function ProfilePage() {
   const [stats, setStats] = useState<UserStats | null>(null);
   const [displayName, setDisplayName] = useState(user?.displayName ?? '');
   const [saving, setSaving] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [deleteText, setDeleteText] = useState('');
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     api
@@ -53,16 +56,16 @@ export default function ProfilePage() {
     navigate('/auth', { replace: true });
   };
 
-  const deleteAccount = async () => {
-    const confirmText = window.prompt(
-      'This permanently deletes your account and every board you own. Type DELETE to confirm.',
-    );
-    if (confirmText !== 'DELETE') return;
+  const deleteAccount = async (e: FormEvent) => {
+    e.preventDefault();
+    if (deleteText !== 'DELETE') return;
+    setDeleting(true);
     try {
       await api.deleteAccount();
       navigate('/auth', { replace: true });
     } catch (err) {
       toast(errorMessage(err), 'error');
+      setDeleting(false);
     }
   };
 
@@ -70,7 +73,7 @@ export default function ProfilePage() {
     <div className="page">
       <AppHeader />
       <main className="profile-content">
-        <section className="profile-card glass">
+        <section className="profile-card surface">
           <Avatar user={{ ...user, displayName: displayName || user.displayName }} size={64} />
           <form className="profile-info" onSubmit={saveName}>
             <Field label="Display name" htmlFor="profile-name">
@@ -92,7 +95,7 @@ export default function ProfilePage() {
           </form>
         </section>
 
-        <section className="profile-section glass">
+        <section className="profile-section surface">
           <h2>
             <HiOutlineChartBar /> Activity
           </h2>
@@ -104,7 +107,7 @@ export default function ProfilePage() {
           </div>
         </section>
 
-        <section className="profile-section glass">
+        <section className="profile-section surface">
           <h2>
             <HiOutlineCog6Tooth /> Preferences
           </h2>
@@ -122,7 +125,7 @@ export default function ProfilePage() {
 
         <PasswordSection hasPassword={user.hasPassword} />
 
-        <section className="profile-section glass danger-zone">
+        <section className="profile-section surface danger-zone">
           <h2>
             <HiOutlineShieldExclamation /> Account
           </h2>
@@ -140,12 +143,61 @@ export default function ProfilePage() {
               <span className="settings-item-title">Delete account</span>
               <span className="settings-item-desc">Permanently deletes your account and the boards you own</span>
             </div>
-            <button className="btn btn-danger" onClick={deleteAccount}>
+            <button
+              className="btn btn-danger"
+              onClick={() => {
+                setDeleteText('');
+                setConfirmDeleteOpen(true);
+              }}
+            >
               Delete account
             </button>
           </div>
         </section>
       </main>
+
+      {confirmDeleteOpen && (
+        <Modal
+          title="Delete account"
+          onClose={() => !deleting && setConfirmDeleteOpen(false)}
+          footer={
+            <>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => setConfirmDeleteOpen(false)}
+                disabled={deleting}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="delete-account-form"
+                className="btn btn-danger"
+                disabled={deleting || deleteText !== 'DELETE'}
+              >
+                {deleting ? 'Deleting…' : 'Permanently delete'}
+              </button>
+            </>
+          }
+        >
+          <form id="delete-account-form" onSubmit={deleteAccount} className="stack">
+            <p className="muted" style={{ lineHeight: 1.55 }}>
+              This permanently deletes your account and every board you own. Type{' '}
+              <strong className="mono">DELETE</strong> below to confirm.
+            </p>
+            <input
+              className="input mono"
+              placeholder="DELETE"
+              value={deleteText}
+              onChange={(e) => setDeleteText(e.target.value)}
+              aria-label="Type DELETE to confirm"
+              autoComplete="off"
+              required
+            />
+          </form>
+        </Modal>
+      )}
     </div>
   );
 }
@@ -153,7 +205,7 @@ export default function ProfilePage() {
 function Stat({ value, label }: { value: number | string | undefined; label: string }) {
   return (
     <div className="stat-card">
-      <span className="stat-value">{value ?? '—'}</span>
+      <span className="stat-value tabular">{value ?? '—'}</span>
       <span className="stat-label">{label}</span>
     </div>
   );
@@ -185,7 +237,7 @@ function PasswordSection({ hasPassword }: { hasPassword: boolean }) {
   };
 
   return (
-    <section className="profile-section glass">
+    <section className="profile-section surface">
       <h2>
         <HiOutlineKey /> {hasPassword ? 'Change password' : 'Set a password'}
       </h2>

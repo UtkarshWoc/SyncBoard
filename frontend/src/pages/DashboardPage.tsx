@@ -1,22 +1,24 @@
 import { LIMITS, type BoardLists, type BoardSummary, type GeneralAccess } from '@syncboard/shared';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import {
   HiOutlineArrowRightOnRectangle,
   HiOutlineGlobeAlt,
   HiOutlineLockClosed,
+  HiOutlineMagnifyingGlass,
   HiOutlinePlus,
   HiOutlineSquares2X2,
   HiOutlineTrash,
   HiOutlineUserGroup,
+  HiXMark,
 } from 'react-icons/hi2';
 import { AppHeader } from '../components/AppHeader';
-import { Avatar, Field, Modal, Spinner } from '../components/ui';
+import { Avatar, ConfirmModal, Field, Modal, Skeleton } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { TEMPLATES, type TemplateId } from '../board/templates/templates';
 import { api, errorMessage } from '../lib/api';
-import { timeAgo } from '../lib/util';
+import { copyText, timeAgo } from '../lib/util';
 
 type Tab = 'owned' | 'shared' | 'public';
 
@@ -26,7 +28,10 @@ export default function DashboardPage() {
   const toast = useToast();
   const [lists, setLists] = useState<BoardLists | null>(null);
   const [tab, setTab] = useState<Tab>('owned');
+  const [search, setSearch] = useState('');
   const [creating, setCreating] = useState(false);
+  const [deleting, setDeleting] = useState<BoardSummary | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
   const [joinCode, setJoinCode] = useState('');
 
   const load = useCallback(async () => {
@@ -47,18 +52,27 @@ export default function DashboardPage() {
     if (code) navigate(`/board/${code}`);
   };
 
-  const onDelete = async (board: BoardSummary) => {
-    if (!window.confirm(`Delete “${board.name}” for everyone? This cannot be undone.`)) return;
+  const confirmDelete = async () => {
+    if (!deleting) return;
+    setDeleteBusy(true);
     try {
-      await api.deleteBoard(board.id);
+      await api.deleteBoard(deleting.id);
       toast('Board deleted', 'success');
+      setDeleting(null);
       void load();
     } catch (err) {
       toast(errorMessage(err), 'error');
+    } finally {
+      setDeleteBusy(false);
     }
   };
 
-  const boards = lists?.[tab] ?? [];
+  const boards = useMemo(() => {
+    const list = lists?.[tab] ?? [];
+    const q = search.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter((b) => b.name.toLowerCase().includes(q) || b.id.toLowerCase().includes(q));
+  }, [lists, tab, search]);
 
   return (
     <div className="page">
@@ -66,8 +80,8 @@ export default function DashboardPage() {
       <main className="dashboard">
         <section className="dashboard-hero">
           <div>
-            <h1>Hi {user?.displayName.split(' ')[0]} 👋</h1>
-            <p className="muted">Start a lesson board, or jump into one with a code from your tutor.</p>
+            <h1>Welcome back, {user?.displayName.split(' ')[0]}</h1>
+            <p className="muted">Start a lesson board, or jump into an active session with a code.</p>
           </div>
           <div className="dashboard-actions">
             <form className="join-form" onSubmit={onJoin}>
@@ -89,35 +103,67 @@ export default function DashboardPage() {
           </div>
         </section>
 
-        <div className="tabs tabs-inline" role="tablist">
-          {(
-            [
-              ['owned', 'My boards', HiOutlineSquares2X2],
-              ['shared', 'Shared with me', HiOutlineUserGroup],
-              ['public', 'Public', HiOutlineGlobeAlt],
-            ] as const
-          ).map(([id, label, Icon]) => (
-            <button
-              key={id}
-              role="tab"
-              aria-selected={tab === id}
-              className={`tab ${tab === id ? 'active' : ''}`}
-              onClick={() => setTab(id)}
-            >
-              <Icon /> {label}
-              {lists && <span className="tab-count">{lists[id].length}</span>}
-            </button>
-          ))}
+        <div className="dashboard-toolbar">
+          <div className="tabs tabs-inline" role="tablist">
+            {(
+              [
+                ['owned', 'My boards', HiOutlineSquares2X2],
+                ['shared', 'Shared with me', HiOutlineUserGroup],
+                ['public', 'Public', HiOutlineGlobeAlt],
+              ] as const
+            ).map(([id, label, Icon]) => (
+              <button
+                key={id}
+                role="tab"
+                aria-selected={tab === id}
+                className={`tab ${tab === id ? 'active' : ''}`}
+                onClick={() => setTab(id)}
+              >
+                <Icon /> {label}
+                {lists && <span className="tab-count tabular">{lists[id].length}</span>}
+              </button>
+            ))}
+          </div>
+
+          <div className="search-wrap">
+            <HiOutlineMagnifyingGlass className="search-icon" />
+            <input
+              type="search"
+              className="input input-sm search-input"
+              placeholder="Filter by name or code…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Filter boards"
+            />
+            {search && (
+              <button type="button" className="search-clear" onClick={() => setSearch('')} aria-label="Clear search">
+                <HiXMark />
+              </button>
+            )}
+          </div>
         </div>
 
         {!lists ? (
-          <Spinner />
+          <BoardGridSkeleton />
         ) : boards.length === 0 ? (
-          <EmptyState tab={tab} onCreate={() => setCreating(true)} />
+          <EmptyState
+            tab={tab}
+            hasQuery={Boolean(search.trim())}
+            onClear={() => setSearch('')}
+            onCreate={() => setCreating(true)}
+          />
         ) : (
           <div className="board-grid">
             {boards.map((b) => (
-              <BoardCard key={b.id} board={b} onOpen={() => navigate(`/board/${b.id}`)} onDelete={() => onDelete(b)} />
+              <BoardCard
+                key={b.id}
+                board={b}
+                onOpen={() => navigate(`/board/${b.id}`)}
+                onDelete={() => setDeleting(b)}
+                onCopyCode={async () => {
+                  toast((await copyText(b.id)) ? `Code ${b.id} copied` : 'Could not copy code', 'info');
+                }}
+              />
             ))}
           </div>
         )}
@@ -129,18 +175,78 @@ export default function DashboardPage() {
           onCreated={(id, template) => navigate(`/board/${id}`, { state: template ? { template } : undefined })}
         />
       )}
+
+      {deleting && (
+        <ConfirmModal
+          title="Delete board"
+          message={
+            <>
+              Permanently delete <strong>{deleting.name}</strong> ({deleting.id}) for everyone? All drawings, comments,
+              and version history will be lost.
+            </>
+          }
+          confirmLabel="Delete board"
+          danger
+          busy={deleteBusy}
+          onConfirm={() => void confirmDelete()}
+          onClose={() => !deleteBusy && setDeleting(null)}
+        />
+      )}
     </div>
   );
 }
 
-function EmptyState({ tab, onCreate }: { tab: Tab; onCreate: () => void }) {
+function BoardGridSkeleton() {
+  return (
+    <div className="board-grid" aria-busy="true" aria-label="Loading boards">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <div key={i} className="board-card surface">
+          <div className="board-thumb-skeleton">
+            <Skeleton width="100%" height="100%" radius={0} />
+          </div>
+          <div className="board-card-body">
+            <Skeleton width="65%" height={18} />
+            <div className="row gap">
+              <Skeleton width={68} height={20} />
+              <Skeleton width={56} height={20} />
+              <Skeleton width={48} height={14} />
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function EmptyState({
+  tab,
+  hasQuery,
+  onClear,
+  onCreate,
+}: {
+  tab: Tab;
+  hasQuery: boolean;
+  onClear: () => void;
+  onCreate: () => void;
+}) {
+  if (hasQuery) {
+    return (
+      <div className="empty-state surface">
+        <h3>No matching boards</h3>
+        <p className="muted">Try a different board name or code.</p>
+        <button className="btn btn-ghost btn-sm" onClick={onClear}>
+          Clear filter
+        </button>
+      </div>
+    );
+  }
   const copy = {
-    owned: ["You haven't created a board yet.", 'Create one for your next lesson — try a template.'],
-    shared: ['No boards shared with you yet.', 'Ask your tutor for an invite link or a board code.'],
-    public: ['No active public boards right now.', 'Public boards with active participants appear here.'],
+    owned: ["You haven't created a board yet.", 'Create one for your next lesson or start from a STEM template.'],
+    shared: ['No boards shared with you yet.', 'Ask your tutor for an invite link or enter a board code above.'],
+    public: ['No active public boards right now.', 'Public boards with live participants appear here automatically.'],
   }[tab];
   return (
-    <div className="empty-state glass">
+    <div className="empty-state surface">
       <h3>{copy[0]}</h3>
       <p className="muted">{copy[1]}</p>
       {tab === 'owned' && (
@@ -152,20 +258,35 @@ function EmptyState({ tab, onCreate }: { tab: Tab; onCreate: () => void }) {
   );
 }
 
-function BoardCard({ board, onOpen, onDelete }: { board: BoardSummary; onOpen: () => void; onDelete: () => void }) {
+function BoardCard({
+  board,
+  onOpen,
+  onDelete,
+  onCopyCode,
+}: {
+  board: BoardSummary;
+  onOpen: () => void;
+  onDelete: () => void;
+  onCopyCode: () => void;
+}) {
   return (
-    <article className="board-card" data-board-id={board.id}>
+    <article className="board-card surface" data-board-id={board.id}>
       <button className="board-thumb" onClick={onOpen} aria-label={`Open ${board.name}`}>
         {board.thumbnail ? (
           <img src={board.thumbnail} alt="" />
         ) : (
           <span className="board-thumb-empty">{board.name[0]}</span>
         )}
-        {!!board.liveCount && <span className="live-badge">● {board.liveCount} live</span>}
+        {!!board.liveCount && (
+          <span className="live-badge tabular">
+            <span className="live-dot" />
+            {board.liveCount} live
+          </span>
+        )}
       </button>
       <div className="board-card-body">
         <div className="board-card-title">
-          <button className="link-btn" onClick={onOpen}>
+          <button className="link-btn" onClick={onOpen} title={board.name}>
             {board.name}
           </button>
           {board.role === 'owner' && (
@@ -173,6 +294,7 @@ function BoardCard({ board, onOpen, onDelete }: { board: BoardSummary; onOpen: (
               className="icon-btn icon-btn-sm danger-hover"
               onClick={onDelete}
               aria-label={`Delete ${board.name}`}
+              title="Delete board"
             >
               <HiOutlineTrash />
             </button>
@@ -180,10 +302,18 @@ function BoardCard({ board, onOpen, onDelete }: { board: BoardSummary; onOpen: (
         </div>
         <div className="board-card-meta">
           {board.owner && board.role !== 'owner' && <Avatar user={board.owner} size={18} />}
-          <span className="code-chip">{board.id}</span>
+          <button
+            type="button"
+            className="code-chip"
+            onClick={onCopyCode}
+            title="Copy board code"
+            aria-label={`Copy code ${board.id}`}
+          >
+            {board.id}
+          </button>
           <AccessBadge access={board.generalAccess} hasPassword={board.hasPassword} />
           {board.role && board.role !== 'owner' && <span className="role-chip">{board.role}</span>}
-          <span className="muted small">{timeAgo(board.lastActivityAt)}</span>
+          <span className="muted small tabular">{timeAgo(board.lastActivityAt)}</span>
         </div>
       </div>
     </article>

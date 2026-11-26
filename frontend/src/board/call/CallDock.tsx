@@ -1,6 +1,8 @@
 import type { Participant } from '@syncboard/shared';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
+  HiOutlineChevronDown,
+  HiOutlineChevronUp,
   HiOutlineMicrophone,
   HiOutlinePhoneXMark,
   HiOutlineVideoCamera,
@@ -56,13 +58,32 @@ export function CallDock({
   participants: Participant[];
   mySocketId: string | null;
 }) {
+  const [minimized, setMinimized] = useState(false);
   if (!call.inCall) return null;
   const bySocket = new Map(participants.map((p) => [p.socketId, p]));
   const me = mySocketId ? bySocket.get(mySocketId) : undefined;
+  const totalInCall = call.peers.length + 1;
 
   return (
-    <div className="call-dock glass" role="region" aria-label="Voice and video call">
-      <div className="video-grid">
+    <div className={`call-dock glass ${minimized ? 'minimized' : ''}`} role="region" aria-label="Voice and video call">
+      <div className="call-dock-header">
+        <span className="call-dock-status tabular">
+          <span className="status-dot online" />
+          Call · {totalInCall} {totalInCall === 1 ? 'person' : 'people'}
+        </span>
+        <button
+          type="button"
+          className="icon-btn icon-btn-sm"
+          onClick={() => setMinimized((m) => !m)}
+          aria-label={minimized ? 'Expand call video' : 'Minimize call video'}
+          title={minimized ? 'Expand video' : 'Minimize video'}
+        >
+          {minimized ? <HiOutlineChevronUp /> : <HiOutlineChevronDown />}
+        </button>
+      </div>
+
+      {/* Keep video elements mounted even when minimized so remote audio continues uninterrupted. */}
+      <div className={`video-grid ${minimized ? 'hidden-grid' : ''}`}>
         <VideoTile
           stream={call.localStream}
           muted
@@ -85,6 +106,7 @@ export function CallDock({
           );
         })}
       </div>
+
       <div className="call-controls">
         <button
           className={`call-btn ${call.media.audio ? '' : 'off'}`}

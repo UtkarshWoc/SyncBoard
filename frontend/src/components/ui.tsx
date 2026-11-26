@@ -152,3 +152,61 @@ export function Field({
     </div>
   );
 }
+
+export function Skeleton({
+  width = '100%',
+  height = 16,
+  radius,
+}: {
+  width?: string | number;
+  height?: string | number;
+  radius?: number;
+}) {
+  return <div className="skeleton" style={{ width, height, borderRadius: radius }} aria-hidden="true" />;
+}
+
+export function ConfirmModal({
+  title,
+  message,
+  confirmLabel = 'Confirm',
+  cancelLabel = 'Cancel',
+  danger = false,
+  busy = false,
+  onConfirm,
+  onClose,
+}: {
+  title: string;
+  message: ReactNode;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  danger?: boolean;
+  busy?: boolean;
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <Modal
+      title={title}
+      onClose={onClose}
+      footer={
+        <>
+          <button className="btn btn-ghost" onClick={onClose} type="button" disabled={busy}>
+            {cancelLabel}
+          </button>
+          <button
+            className={`btn ${danger ? 'btn-danger' : 'btn-primary'}`}
+            onClick={onConfirm}
+            type="button"
+            disabled={busy}
+          >
+            {busy ? 'Please wait…' : confirmLabel}
+          </button>
+        </>
+      }
+    >
+      <p className="muted" style={{ lineHeight: 1.55 }}>
+        {message}
+      </p>
+    </Modal>
+  );
+}

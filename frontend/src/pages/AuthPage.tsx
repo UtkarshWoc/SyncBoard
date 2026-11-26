@@ -7,6 +7,8 @@ import {
   HiOutlineEye,
   HiOutlineEyeSlash,
   HiOutlineLockClosed,
+  HiOutlineMoon,
+  HiOutlineSun,
   HiOutlineUser,
 } from 'react-icons/hi2';
 import { safeNext } from '../components/RouteGuards';
@@ -20,7 +22,7 @@ type Mode = 'login' | 'signup';
 
 export default function AuthPage() {
   const { login, register, googleLogin } = useAuth();
-  const { theme } = useTheme();
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const next = safeNext(params.get('next'));
@@ -69,11 +71,20 @@ export default function AuthPage() {
 
   return (
     <div className="auth-page">
+      <button
+        type="button"
+        className="icon-btn auth-theme-toggle"
+        onClick={toggleTheme}
+        aria-label="Toggle theme"
+        title="Toggle theme"
+      >
+        {theme === 'dark' ? <HiOutlineSun /> : <HiOutlineMoon />}
+      </button>
       <div className="auth-container">
         <Logo size={44} />
         <p className="auth-subtitle">The live whiteboard for tutoring — explain, sketch and solve problems together.</p>
 
-        <div className="auth-card glass">
+        <div className="auth-card surface">
           <div className="tabs" role="tablist">
             <button
               role="tab"
