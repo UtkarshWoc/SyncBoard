@@ -12,6 +12,17 @@ export interface HealthDeps {
 export function healthRouter(deps: HealthDeps = {}) {
   const router = Router();
 
+  /** Root endpoint: friendly service status. */
+  router.get('/', (_req, res) => {
+    res.json({
+      name: 'SyncBoard API',
+      status: 'ok',
+      version: '2.0.0',
+      message: 'SyncBoard collaboration server is running',
+      timestamp: new Date().toISOString(),
+    });
+  });
+
   /** Liveness: the process is up. */
   router.get('/health', (_req, res) => {
     res.json({ status: 'ok', uptime: Math.round(process.uptime()), timestamp: new Date().toISOString() });

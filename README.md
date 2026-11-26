@@ -659,11 +659,12 @@ Stable error codes include: `BAD_REQUEST`, `VALIDATION`, `UNAUTHORIZED`, `FORBID
 
 ### Health & Observability Endpoints
 
-| Method & Route          |      Auth Required      | Description                                                                                                      |
-| :---------------------- | :---------------------: | :--------------------------------------------------------------------------------------------------------------- |
-| `GET /api/health`       |         Public          | **Liveness Probe**: Confirms the process is running and reports uptime and timestamps.                           |
-| `GET /api/health/ready` |         Public          | **Readiness Probe**: Validates active connectivity to MongoDB Atlas and Redis (if configured).                   |
-| `GET /metrics`          | Bearer `$METRICS_TOKEN` | Scrapes Prometheus operational metrics (HTTP latency histograms, active socket counts, element rejection rates). |
+| Method & Route      |      Auth Required      | Description                                                                                                      |
+| :------------------ | :---------------------: | :--------------------------------------------------------------------------------------------------------------- |
+| `GET /`             |         Public          | **Service Info**: Returns service name, version, status, and running message.                                    |
+| `GET /health`       |         Public          | **Liveness Probe**: Confirms the process is running and reports uptime and timestamps (also at `/api/health`).   |
+| `GET /health/ready` |         Public          | **Readiness Probe**: Validates active connectivity to MongoDB Atlas and Redis (also at `/api/health/ready`).     |
+| `GET /metrics`      | Bearer `$METRICS_TOKEN` | Scrapes Prometheus operational metrics (HTTP latency histograms, active socket counts, element rejection rates). |
 
 ---
 
