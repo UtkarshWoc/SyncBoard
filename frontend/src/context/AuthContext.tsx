@@ -1,6 +1,6 @@
 import type { AuthUser } from '@syncboard/shared';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { api, onSessionChange, refreshSession } from '../lib/api';
+import { api, onSessionChange, refreshSession, restoreStoredSession } from '../lib/api';
 
 interface AuthContextValue {
   user: AuthUser | null;
@@ -16,17 +16,20 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [initial] = useState(() => restoreStoredSession());
+  const [user, setUser] = useState<AuthUser | null>(initial?.user ?? null);
+  const [isLoading, setIsLoading] = useState(!initial);
 
   useEffect(() => {
     // Any sign-in, rotation or sign-out — including a failed refresh deep inside an API call —
     // flows through here, so the UI can never show a signed-in state with a dead session.
     const off = onSessionChange((payload) => setUser(payload?.user ?? null));
-    // Restore the session from the httpOnly refresh cookie on page load.
-    void refreshSession().finally(() => setIsLoading(false));
+    if (!initial) {
+      // Restore the session from the httpOnly refresh cookie on page load.
+      void refreshSession().finally(() => setIsLoading(false));
+    }
     return off;
-  }, []);
+  }, [initial]);
 
   const login = useCallback(async (email: string, password: string) => {
     await api.login(email, password);

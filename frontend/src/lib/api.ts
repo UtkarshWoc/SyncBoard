@@ -30,15 +30,52 @@ export class ApiRequestError extends Error implements ApiError {
   }
 }
 
-// ─── Access token (memory only — never persisted) ─────────────
+// ─── Access token + persistent session cache ─────────────────
+const SESSION_KEY = 'syncboard_session';
 let accessToken: string | null = null;
 let accessExpiresAt = 0;
 let refreshing: Promise<AuthPayload | null> | null = null;
 const sessionListeners = new Set<(payload: AuthPayload | null) => void>();
 
+interface StoredSession {
+  accessToken: string;
+  expiresIn: number;
+  expiresAt: number;
+  user: AuthUser;
+}
+
+function saveStoredSession(payload: AuthPayload | null, expiresAt: number) {
+  try {
+    if (!payload) {
+      localStorage.removeItem(SESSION_KEY);
+    } else {
+      const data: StoredSession = { ...payload, expiresAt };
+      localStorage.setItem(SESSION_KEY, JSON.stringify(data));
+    }
+  } catch {
+    // Ignore storage quota / private-mode errors.
+  }
+}
+
+export function restoreStoredSession(): AuthPayload | null {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as StoredSession;
+    if (!parsed?.accessToken || !parsed?.user || typeof parsed.expiresAt !== 'number') return null;
+    if (parsed.expiresAt - Date.now() <= 30_000) return null;
+    accessToken = parsed.accessToken;
+    accessExpiresAt = parsed.expiresAt;
+    return { accessToken: parsed.accessToken, expiresIn: parsed.expiresIn, user: parsed.user };
+  } catch {
+    return null;
+  }
+}
+
 function setSession(payload: AuthPayload | null) {
   accessToken = payload?.accessToken ?? null;
   accessExpiresAt = payload ? Date.now() + payload.expiresIn * 1000 : 0;
+  saveStoredSession(payload, accessExpiresAt);
   for (const listener of sessionListeners) listener(payload);
 }
 
@@ -78,7 +115,11 @@ export function refreshSession(): Promise<AuthPayload | null> {
         headers: { 'X-Requested-With': 'syncboard' },
       });
       if (!res.ok) {
-        setSession(null);
+        // Only clear the session if the server explicitly rejected the refresh token.
+        // Transient 5xx/429 responses (e.g. cold starts) should not log the user out.
+        if (res.status === 401 || res.status === 403) {
+          setSession(null);
+        }
         return null;
       }
       const payload = (await res.json()) as AuthPayload;

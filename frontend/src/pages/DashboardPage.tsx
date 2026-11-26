@@ -421,14 +421,20 @@ function CreateBoardModal({
           <label className="check">
             <input type="checkbox" checked={grid} onChange={(e) => setGrid(e.target.checked)} /> Graph-paper grid
           </label>
-          <label className={`check ${generalAccess === 'restricted' ? 'disabled' : ''}`}>
+          <label className="check">
             <input
               type="checkbox"
               checked={listed && generalAccess !== 'restricted'}
-              disabled={generalAccess === 'restricted'}
-              onChange={(e) => setListed(e.target.checked)}
+              onChange={(e) => {
+                const next = e.target.checked;
+                setListed(next);
+                if (next && generalAccess === 'restricted') {
+                  setGeneralAccess('viewer');
+                }
+              }}
             />{' '}
             List on the public page
+            {generalAccess === 'restricted' && <span className="muted tiny">(enables link viewing)</span>}
           </label>
         </div>
 

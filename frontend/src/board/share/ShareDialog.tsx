@@ -264,18 +264,27 @@ function OwnerSettings({
               )}
             </div>
           </Field>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={details.listed}
-              onChange={(e) =>
-                void onSave({ listed: e.target.checked }, e.target.checked ? 'Listed publicly' : 'Unlisted')
-              }
-            />{' '}
-            List this board on the public page
-          </label>
         </>
       )}
+
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={details.listed && details.generalAccess !== 'restricted'}
+          onChange={(e) => {
+            const next = e.target.checked;
+            void onSave(
+              {
+                listed: next,
+                ...(next && details.generalAccess === 'restricted' && { generalAccess: 'viewer' }),
+              },
+              next ? 'Listed publicly' : 'Unlisted',
+            );
+          }}
+        />{' '}
+        List this board on the public page
+        {details.generalAccess === 'restricted' && <span className="muted tiny">(enables link viewing)</span>}
+      </label>
 
       <label className="check">
         <input

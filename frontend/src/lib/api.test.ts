@@ -7,6 +7,7 @@ import {
   getFreshAccessToken,
   onSessionChange,
   refreshSession,
+  restoreStoredSession,
 } from './api';
 
 const user = {
@@ -57,7 +58,7 @@ describe('refreshSession', () => {
     expect(init.headers['X-Requested-With']).toBe('syncboard');
   });
 
-  it('clears the session and notifies listeners when refresh fails', async () => {
+  it('clears the session and notifies listeners when refresh returns 401', async () => {
     __testing.setSession({ accessToken: 'old', expiresIn: 900, user });
     const listener = vi.fn();
     const off = onSessionChange(listener);
@@ -66,6 +67,20 @@ describe('refreshSession', () => {
     expect(listener).toHaveBeenCalledWith(null);
     expect(__testing.getAccessToken()).toBeNull();
     off();
+  });
+
+  it('preserves session on transient 500 server errors during refresh', async () => {
+    __testing.setSession({ accessToken: 'valid-tok', expiresIn: 900, user });
+    fetchMock.mockResolvedValue(json(500, { error: { code: 'INTERNAL', message: 'db waking up' } }));
+    expect(await refreshSession()).toBeNull();
+    expect(__testing.getAccessToken()).toBe('valid-tok');
+  });
+
+  it('restores unexpired session from localStorage', () => {
+    __testing.setSession({ accessToken: 'persisted-tok', expiresIn: 900, user });
+    const restored = restoreStoredSession();
+    expect(restored?.accessToken).toBe('persisted-tok');
+    expect(restored?.user.email).toBe('ada@example.com');
   });
 });
 
