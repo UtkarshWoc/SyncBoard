@@ -58,6 +58,11 @@ export function healthRouter(deps: HealthDeps = {}) {
     });
   });
 
+  /** Suppress browser 404s when visiting the API root directly. */
+  router.get('/favicon.ico', (_req, res) => {
+    res.status(204).end();
+  });
+
   return router;
 }
 

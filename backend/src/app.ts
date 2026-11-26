@@ -38,7 +38,13 @@ export function createApp(deps: AppDeps = {}): Express {
       autoLogging: {
         ignore: (req) => {
           const url = req.url ?? '';
-          return url === '/' || url === '/api' || url.startsWith('/health') || url.startsWith('/api/health');
+          return (
+            url === '/' ||
+            url === '/api' ||
+            url === '/favicon.ico' ||
+            url.startsWith('/health') ||
+            url.startsWith('/api/health')
+          );
         },
       },
       customLogLevel: (_req, res, err) =>

@@ -79,4 +79,8 @@ describe('Health and Root endpoints with dependency warm-up', () => {
     const rootRes = await request(failingApp).get('/').expect(503);
     expect(rootRes.body.status).toBe('degraded');
   });
+
+  it('GET /favicon.ico returns 204 No Content', async () => {
+    await request(app).get('/favicon.ico').expect(204);
+  });
 });

@@ -23,6 +23,7 @@ export function ChatPanel({ socket, initial, initialHasMore, myUserId, role, mut
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
+  const asideRef = useRef<HTMLElement>(null);
   const stickToBottom = useRef(true);
   const unread = useRef(0);
   const openRef = useRef(open);
@@ -51,6 +52,8 @@ export function ChatPanel({ socket, initial, initialHasMore, myUserId, role, mut
       unread.current = 0;
       onUnread(0);
       stickToBottom.current = true;
+    } else if (asideRef.current?.contains(document.activeElement)) {
+      (document.activeElement as HTMLElement).blur();
     }
   }, [open, onUnread]);
 
@@ -95,7 +98,13 @@ export function ChatPanel({ socket, initial, initialHasMore, myUserId, role, mut
   };
 
   return (
-    <aside className={`side-panel chat-panel ${open ? 'open' : ''}`} aria-hidden={!open} aria-label="Board chat">
+    <aside
+      ref={asideRef}
+      className={`side-panel chat-panel ${open ? 'open' : ''}`}
+      aria-hidden={!open}
+      inert={!open}
+      aria-label="Board chat"
+    >
       <header className="side-panel-header">
         <h3>Chat</h3>
         <button className="icon-btn" onClick={onClose} aria-label="Close chat">
